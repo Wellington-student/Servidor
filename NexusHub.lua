@@ -130,6 +130,72 @@ pageLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
 end)
 
 local sections = {
+    Farming = {
+        subtitle = "Level, mastery, boss and sea event preferences",
+        groups = {
+            {"SEA EVENT", {
+                {"toggle","ESP Sea Events",false,"Visual preference only; no ESP overlay is connected."},
+                {"dropdown","Select Sea Events To ESP","--",{"--","Terrorshark","Sea Beast","Ship Raid","Piranha"}},
+                {"toggle","Dodge Terrorshark Skills",false,"Preference only; no dodge movement is executed."},
+                {"toggle","Ship Dodge Damage",false,"Preference only; no boat control is connected."},
+                {"toggle","Reset & Rebuy Boat",false,"Preference only; does not reset or purchase a boat."},
+                {"toggle","Dragonstorm for Sea Events",false,"Preference only; no weapon input is sent."},
+                {"toggle","Keep Farming Sea Events When CD is Ready",false,"Preference only; no farming loop is connected."},
+                {"dropdown","Select Sea Events To Fight","--",{"--","Terrorshark","Sea Beast","Ship Raid","Piranha"}}
+            }},
+            {"LEVEL FARM", {
+                {"toggle","Auto Farm Level",false,"Preference only; does not move or attack your character."},
+                {"toggle","Auto Select Quest",false},
+                {"toggle","Auto Complete Quest",false},
+                {"toggle","Bring Mobs",false,"Preference only; NPCs are not moved."},
+                {"dropdown","Farm Mode","Quest",{"Quest","Level","Nearest NPC"}},
+                {"dropdown","Select Weapon","Melee",{"Melee","Sword","Fruit","Gun"}},
+                {"number","Mob Height Offset",50,0,300}
+            }},
+            {"MASTERY", {
+                {"toggle","Auto Fruit Mastery",false},
+                {"toggle","Auto Gun Mastery",false},
+                {"toggle","Auto Sword Mastery",false},
+                {"toggle","Fruit M1",false},
+                {"dropdown","Mastery Skill Keys","Z, X, C",{"Z, X, C","Z, X","X, C","Manual"}}
+            }},
+            {"BOSSES & MATERIALS", {
+                {"toggle","Auto Farm Boss",false,"Preference only; bosses are not targeted or attacked."},
+                {"dropdown","Boss Priority","Quest Boss",{"Quest Boss","Nearest Boss","Selected Boss"}},
+                {"toggle","Show Material Checklist",true},
+                {"dropdown","Select Material","Scrap",{"Scrap","Leather","Demonic Wisp","Vampire Fang","Conjured Cocoa","Mystic Droplet"}}
+            }}
+        }
+    },
+    Dungeon = {
+        subtitle = "Dungeon setup, script settings and trinket preferences",
+        groups = {
+            {"TOGGLES", {
+                {"toggle","Auto Start (Lobby + Combat)",false,"Preference only; does not start a lobby or raid."},
+                {"toggle","Fruit OneShot Combo Planner",false,"Stores a manual combo preference; no damage manipulation."},
+                {"toggle","Kill Aura Combo Reminder",false,"Reminder only; no aura or attack is executed."},
+                {"toggle","Bring Mob Preference",false,"Preference only; NPC positions are not changed."},
+                {"dropdown","Select Player","--",{"--","Party Member","Manual Selection"}},
+                {"toggle","Follow Player Preference",false,"Preference only; your character does not follow anyone."},
+                {"toggle","Backup Auto Card Reminder",false}
+            }},
+            {"SCRIPT SETTINGS", {
+                {"dropdown","Language","English",{"English","Português","Español"}},
+                {"dropdown","Select Difficulty","Hard",{"Normal","Hard"}},
+                {"number","Tween Speed (No V4)",490,50,490},
+                {"number","Mob Height Offset",50,0,100},
+                {"number","Console Flight Delay (s)",9,1,15}
+            }},
+            {"RUN NOTIFICATIONS / WEBHOOK", {
+                {"toggle","Send Run Notifications",false},
+                {"input","Webhook URL",""}
+            }},
+            {"TRINKETS", {
+                {"toggle","Show Trinket Checklist",true},
+                {"dropdown","Preferred Trinket","Any",{"Any","Selected Trinket","Current Build"}}
+            }}
+        }
+    },
     Leviathan = {
         subtitle = "Travel, crew and event preferences",
         groups = {
@@ -456,8 +522,9 @@ local function render(category)
 end
 
 local categories = {
-    {"Leviathan","⚓"},{"Combat","⚔"},{"Performance","⌁"},{"Misc","◇"},
-    {"Enchant","✧"},{"Webhook","↗"},{"Config","⚙"},{"Announcement","◉"}
+    {"Farming","⌁"},{"Dungeon","⚔"},{"Leviathan","⚓"},{"Combat","✦"},
+    {"Performance","◫"},{"Misc","◇"},{"Enchant","✧"},
+    {"Webhook","↗"},{"Config","⚙"},{"Announcement","◉"}
 }
 for index, item in ipairs(categories) do
     local name, symbol = item[1], item[2]
