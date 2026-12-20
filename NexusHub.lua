@@ -1,275 +1,510 @@
--- NEXUS HUB | Blox Fruits UI shell
--- Executor-compatible Luau interface. UI controls are local preferences only.
--- No raid automation, teleport, attack injection, damage manipulation, or server exploits.
+-- NEXUS HUB | Leviathan layout edition
+-- Luau UI shell inspired by the supplied references.
+-- All toggles/dropdowns/sliders edit local preferences only. They do not automate Blox Fruits,
+-- teleport players, inject attacks, alter damage, fire remotes, or manipulate server events.
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
 local player = Players.LocalPlayer
-local guiParent = (gethui and gethui()) or player:WaitForChild("PlayerGui")
+local parent = (gethui and gethui()) or player:WaitForChild("PlayerGui")
 
 pcall(function()
-    local old = guiParent:FindFirstChild("NexusHub")
+    local old = parent:FindFirstChild("NexusHub")
     if old then old:Destroy() end
 end)
 
-local C = {
-    bg = Color3.fromRGB(13,18,27), panel = Color3.fromRGB(22,30,43),
-    panel2 = Color3.fromRGB(29,41,57), border = Color3.fromRGB(43,59,77),
-    cyan = Color3.fromRGB(70,204,235), cyanDark = Color3.fromRGB(35,117,145),
-    text = Color3.fromRGB(235,243,250), muted = Color3.fromRGB(137,155,174),
-    green = Color3.fromRGB(85,210,151), red = Color3.fromRGB(235,105,119)
+local Theme = {
+    bg = Color3.fromRGB(30, 30, 29),
+    panel = Color3.fromRGB(43, 43, 41),
+    panel2 = Color3.fromRGB(54, 54, 52),
+    hover = Color3.fromRGB(64, 64, 61),
+    border = Color3.fromRGB(75, 75, 71),
+    cyan = Color3.fromRGB(74, 202, 235),
+    text = Color3.fromRGB(239, 239, 235),
+    muted = Color3.fromRGB(162, 162, 155),
+    green = Color3.fromRGB(83, 211, 158),
+    red = Color3.fromRGB(235, 104, 115)
 }
-local function new(class, props, parent)
-    local o = Instance.new(class)
-    for k,v in pairs(props) do o[k] = v end
-    o.Parent = parent
-    return o
+local State = {}
+local function create(class, props, parentObject)
+    local object = Instance.new(class)
+    for key, value in pairs(props or {}) do object[key] = value end
+    object.Parent = parentObject
+    return object
 end
-local function round(o, n) new("UICorner", {CornerRadius=UDim.new(0,n or 8)}, o) end
-local function outline(o)
-    new("UIStroke", {Color=C.border, Thickness=1}, o)
+local function round(object, radius)
+    create("UICorner", {CornerRadius = UDim.new(0, radius or 7)}, object)
 end
-local function label(parent, text, pos, size, font, color, textSize)
-    return new("TextLabel", {
-        Position=pos, Size=size, BackgroundTransparency=1, Text=text,
-        TextXAlignment=Enum.TextXAlignment.Left, TextYAlignment=Enum.TextYAlignment.Center,
-        Font=font or Enum.Font.Gotham, TextSize=textSize or 11,
-        TextColor3=color or C.text
-    }, parent)
+local function outline(object)
+    create("UIStroke", {Color = Theme.border, Thickness = 1, Transparency = 0.3}, object)
 end
-local gui = new("ScreenGui", {Name="NexusHub", ResetOnSpawn=false, ZIndexBehavior=Enum.ZIndexBehavior.Sibling}, guiParent)
-local main = new("Frame", {Size=UDim2.fromOffset(770,510), Position=UDim2.new(.5,-385,.5,-255), BackgroundColor3=C.bg, BorderSizePixel=0, ClipsDescendants=true}, gui)
-round(main,14) outline(main)
-local top = new("Frame", {Size=UDim2.new(1,0,0,62), BackgroundColor3=C.bg, BorderSizePixel=0}, main)
-local logo = new("Frame", {Position=UDim2.fromOffset(17,13), Size=UDim2.fromOffset(36,36), BackgroundColor3=C.cyan, BorderSizePixel=0}, top)
-round(logo,9)
-local mark = label(logo,"N",UDim2.fromScale(0,0),UDim2.fromScale(1,1),Enum.Font.GothamBlack,C.bg,21)
-mark.TextXAlignment=Enum.TextXAlignment.Center
-label(top,"NEXUS HUB",UDim2.fromOffset(63,10),UDim2.fromOffset(220,25),Enum.Font.GothamBold,C.text,17)
-label(top,"BLOX FRUITS  /  EXECUTOR EDITION",UDim2.fromOffset(64,34),UDim2.fromOffset(250,15),Enum.Font.GothamMedium,C.muted,9)
-local status = new("TextLabel", {Position=UDim2.new(1,-147,0,18), Size=UDim2.fromOffset(94,25), BackgroundColor3=Color3.fromRGB(24,53,49), Text="● UI READY", Font=Enum.Font.GothamSemibold, TextSize=9, TextColor3=C.green}, top)
-round(status,12)
-local minBtn = new("TextButton", {Position=UDim2.new(1,-48,0,17), Size=UDim2.fromOffset(28,28), BackgroundColor3=C.panel2, Text="—", Font=Enum.Font.GothamBold, TextSize=16, TextColor3=C.text, AutoButtonColor=false}, top)
-round(minBtn,8)
-local closeBtn = new("TextButton", {Position=UDim2.new(1,-14,0,17), Size=UDim2.fromOffset(28,28), BackgroundColor3=Color3.fromRGB(62,35,45), Text="×", Font=Enum.Font.GothamBold, TextSize=18, TextColor3=C.red, AutoButtonColor=false}, top)
-round(closeBtn,8)
-new("Frame", {Position=UDim2.fromOffset(0,61), Size=UDim2.new(1,0,0,1), BackgroundColor3=C.border, BorderSizePixel=0}, main)
+local function textLabel(parentObject, text, position, size, font, color, textSize)
+    return create("TextLabel", {
+        Position = position, Size = size, BackgroundTransparency = 1,
+        Text = text, TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center, Font = font or Enum.Font.GothamMedium,
+        TextSize = textSize or 11, TextColor3 = color or Theme.text
+    }, parentObject)
+end
 
-local side = new("Frame", {Position=UDim2.fromOffset(14,77), Size=UDim2.new(0,165,1,-92), BackgroundColor3=C.panel, BorderSizePixel=0}, main)
-round(side,11)
-label(side,"WORKSPACE",UDim2.fromOffset(13,9),UDim2.fromOffset(130,18),Enum.Font.GothamBold,C.muted,9)
-local nav = new("Frame", {Position=UDim2.fromOffset(8,35), Size=UDim2.new(1,-16,1,-43), BackgroundTransparency=1}, side)
-new("UIListLayout", {Padding=UDim.new(0,6), SortOrder=Enum.SortOrder.LayoutOrder}, nav)
+local gui = create("ScreenGui", {
+    Name = "NexusHub", ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+}, parent)
 
-local body = new("Frame", {Position=UDim2.fromOffset(193,77), Size=UDim2.new(1,-207,1,-92), BackgroundTransparency=1}, main)
-local title = label(body,"Dungeon",UDim2.fromOffset(0,0),UDim2.new(1,0,0,30),Enum.Font.GothamBold,C.text,23)
-local subtitle = label(body,"Raid controls and session overview",UDim2.fromOffset(0,31),UDim2.new(1,0,0,19),Enum.Font.Gotham,C.muted,10)
-local tabs = new("Frame", {Position=UDim2.fromOffset(0,58), Size=UDim2.new(1,0,0,31), BackgroundTransparency=1}, body)
-local page = new("ScrollingFrame", {Position=UDim2.fromOffset(0,98), Size=UDim2.new(1,0,1,-98), BackgroundTransparency=1, BorderSizePixel=0, ScrollBarThickness=3, ScrollBarImageColor3=C.cyan, CanvasSize=UDim2.new()}, body)
-local layout = new("UIListLayout", {Padding=UDim.new(0,9), SortOrder=Enum.SortOrder.LayoutOrder}, page)
-layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() page.CanvasSize=UDim2.fromOffset(0,layout.AbsoluteContentSize.Y+10) end)
+local main = create("Frame", {
+    Name = "Main", Size = UDim2.fromOffset(780, 535),
+    Position = UDim2.new(0.5, -390, 0.5, -267),
+    BackgroundColor3 = Theme.bg, BorderSizePixel = 0, ClipsDescendants = true
+}, gui)
+round(main, 13); outline(main)
+
+local top = create("Frame", {
+    Size = UDim2.new(1, 0, 0, 57),
+    BackgroundColor3 = Color3.fromRGB(19, 23, 31), BorderSizePixel = 0
+}, main)
+local logo = create("Frame", {
+    Position = UDim2.fromOffset(15, 11), Size = UDim2.fromOffset(35, 35),
+    BackgroundColor3 = Theme.cyan, BorderSizePixel = 0
+}, top)
+round(logo, 8)
+local logoText = textLabel(logo, "N", UDim2.fromScale(0,0), UDim2.fromScale(1,1), Enum.Font.GothamBlack, Theme.bg, 20)
+logoText.TextXAlignment = Enum.TextXAlignment.Center
+textLabel(top, "NEXUS HUB", UDim2.fromOffset(60, 7), UDim2.fromOffset(180, 24), Enum.Font.GothamBold, Theme.text, 16)
+textLabel(top, "BLOX FRUITS  /  EXECUTOR EDITION", UDim2.fromOffset(61, 30), UDim2.fromOffset(250, 15), Enum.Font.GothamMedium, Theme.muted, 9)
+local status = create("TextLabel", {
+    Position = UDim2.new(1, -112, 0, 16), Size = UDim2.fromOffset(82, 24),
+    BackgroundColor3 = Color3.fromRGB(28, 55, 48), Text = "●  READY",
+    Font = Enum.Font.GothamBold, TextSize = 9, TextColor3 = Theme.green
+}, top)
+round(status, 10)
+local minimize = create("TextButton", {
+    Position = UDim2.new(1, -48, 0, 14), Size = UDim2.fromOffset(27, 27),
+    BackgroundColor3 = Theme.panel2, Text = "—", Font = Enum.Font.GothamBold,
+    TextSize = 15, TextColor3 = Theme.text, AutoButtonColor = false
+}, top)
+round(minimize, 7)
+local close = create("TextButton", {
+    Position = UDim2.new(1, -14, 0, 14), Size = UDim2.fromOffset(27, 27),
+    BackgroundColor3 = Color3.fromRGB(66, 37, 43), Text = "×",
+    Font = Enum.Font.GothamBold, TextSize = 18, TextColor3 = Theme.red,
+    AutoButtonColor = false
+}, top)
+round(close, 7)
+create("Frame", {
+    Position = UDim2.fromOffset(0, 56), Size = UDim2.new(1,0,0,1),
+    BackgroundColor3 = Theme.border, BorderSizePixel = 0
+}, main)
+
+local sidebar = create("Frame", {
+    Position = UDim2.fromOffset(13, 70), Size = UDim2.new(0, 166, 1, -83),
+    BackgroundColor3 = Color3.fromRGB(37, 37, 36), BorderSizePixel = 0
+}, main)
+round(sidebar, 9)
+textLabel(sidebar, "NAVIGATION", UDim2.fromOffset(13, 8), UDim2.fromOffset(130, 18), Enum.Font.GothamBold, Theme.muted, 9)
+local nav = create("ScrollingFrame", {
+    Position = UDim2.fromOffset(7, 34), Size = UDim2.new(1, -14, 1, -42),
+    BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2,
+    ScrollBarImageColor3 = Theme.cyan, CanvasSize = UDim2.new()
+}, sidebar)
+local navLayout = create("UIListLayout", {Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder}, nav)
+navLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    nav.CanvasSize = UDim2.fromOffset(0, navLayout.AbsoluteContentSize.Y + 8)
+end)
+
+local content = create("Frame", {
+    Position = UDim2.fromOffset(192, 71), Size = UDim2.new(1, -205, 1, -84),
+    BackgroundTransparency = 1
+}, main)
+local heading = textLabel(content, "Leviathan", UDim2.fromOffset(0, 0), UDim2.new(1,0,0,31), Enum.Font.GothamBold, Theme.text, 23)
+local subtitle = textLabel(content, "Travel, crew and event preferences", UDim2.fromOffset(1, 31), UDim2.new(1,0,0,19), Enum.Font.Gotham, Theme.muted, 10)
+local page = create("ScrollingFrame", {
+    Position = UDim2.fromOffset(0, 59), Size = UDim2.new(1,0,1,-59),
+    BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3,
+    ScrollBarImageColor3 = Theme.cyan, CanvasSize = UDim2.new()
+}, content)
+local pageLayout = create("UIListLayout", {Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder}, page)
+pageLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    page.CanvasSize = UDim2.fromOffset(0, pageLayout.AbsoluteContentSize.Y + 12)
+end)
 
 local sections = {
-    Dungeon={"Overview","Automation","Checklist"},
-    Leviathan={"Overview","Automation","Preparation"},
-    Combat={"NPC","Boss","Combo"},
-    Character={"Overview","Movement","Display"},
-    Locations={"Bookmarks","Routes","Notes"},
-    Settings={"General","Appearance","Config"}
+    Leviathan = {
+        subtitle = "Travel, crew and event preferences",
+        groups = {
+            {"TEAM & MODE", {
+                {"dropdown","Mode Select","Captain",{"Captain","Crew"}},
+                {"dropdown","Follow Player","--",{"--"}},
+                {"button","Refresh Player List","Refreshes the visible player-name list only."}
+            }},
+            {"TRAVEL SETTINGS", {
+                {"number","Boat Speed",180,1,500},
+                {"number","Boat Height",100,0,300},
+                {"number","Player Move Speed",185,1,500},
+                {"dropdown","Return Method","Return by Boat",{"Return by Boat","Manual"}},
+                {"toggle","Return after 10 km",true}
+            }},
+            {"MAIN", {
+                {"dropdown","Leviathan Destination","Tiki",{"Tiki","Hydra Island","Great Tree"}},
+                {"toggle","Ignite Lantern",false},
+                {"toggle","Full Auto Leviathan",false,"Preference only — no game automation is connected."},
+                {"toggle","Solo Sea Event Farming",false,"Preference only — no game automation is connected."},
+                {"dropdown","Solo Sea Farm Boat","Beast Hunter",{"Beast Hunter","Other / manual"}},
+                {"toggle","Auto Respawn",false,"Preference only — no respawn action is connected."},
+                {"toggle","Walk on Water",false,"Preference only — no character movement is changed."}
+            }}
+        }
+    },
+    Combat = {
+        subtitle = "Combat preferences and keybind planning",
+        groups = {
+            {"COMBAT SETTINGS", {
+                {"dropdown","Select Weapon","Sword",{"Sword","Melee","Fruit","Gun"}},
+                {"dropdown","Skill Keys (Melee)","Z, X, C",{"Z, X, C","Z, X","X, C","Manual"}},
+                {"dropdown","Skill Keys (Sword)","Z, X",{"Z, X","Z","X","Manual"}},
+                {"dropdown","Skill Keys (Fruit)","X",{"X","Z, X","Z, X, C, V","Manual"}},
+                {"dropdown","Skill Keys (Gun)","Z, X",{"Z, X","Z","X","Manual"}},
+                {"toggle","Fruit M1",false,"Preference only — no attack input is sent."},
+                {"toggle","Silent aim (skills and shots)",false,"Not implemented; this toggle stores a local preference only."},
+                {"toggle","Fast Attack",false,"Not implemented; this toggle stores a local preference only."},
+                {"toggle","Dragonstorm for Farming",false,"Not implemented; this toggle stores a local preference only."},
+                {"toggle","Dragonstorm vs Leviathan",false,"Not implemented; this toggle stores a local preference only."},
+                {"toggle","Remove Fog",false,"Preference only; no game lighting changes are applied."}
+            }},
+            {"HUNT SETTINGS", {
+                {"toggle","Keep Farming Sea Events When CD is Ready",false,"Preference only — no farming loop is connected."},
+                {"dropdown","Select Sea Events To Fight","--",{"--","Terrorshark","Ship Raid","Piranha","Sea Beast"}}
+            }}
+        }
+    },
+    Performance = {
+        subtitle = "Performance and character-state preferences",
+        groups = {
+            {"PERFORMANCE & EFFECTS", {
+                {"toggle","Auto Fast Mode",false,"Preference only; no automatic game changes are applied."},
+                {"toggle","FPS Boost",false,"Preference only; no rendering changes are applied."}
+            }},
+            {"HAKI & RACE", {
+                {"toggle","Auto Buso (Haki)",false,"Not connected to in-game abilities."},
+                {"toggle","Auto Ken (Observation)",false,"Not connected to in-game abilities."},
+                {"toggle","Auto V3",false,"Not connected to in-game abilities."},
+                {"toggle","Auto V4",false,"Not connected to in-game abilities."}
+            }}
+        }
+    },
+    Misc = {
+        subtitle = "Inventory and crafting preferences",
+        groups = {
+            {"CRAFT & INVENTORY", {
+                {"toggle","Auto Craft",false,"Preference only — does not craft or spend materials."},
+                {"dropdown","Scroll Quality","None",{"None","Common","Rare","Legendary","Mythical"}},
+                {"toggle","Auto Roll Fruit",false,"Preference only — no purchase or roll is triggered."},
+                {"toggle","Auto Store Fruits",false,"Preference only — inventory is not changed."},
+                {"toggle","Auto Close Gacha UI",false,"Preference only — no game UI is controlled."},
+                {"toggle","Auto Unlock & Craft Mythical Scroll",false,"Preference only — no materials are spent."},
+                {"button","Reset Stats","Stores a reminder; does not reset game stats."}
+            }}
+        }
+    },
+    Enchant = {
+        subtitle = "Weapon enchant planning",
+        groups = {
+            {"ENCHANT SETTINGS", {
+                {"toggle","Teleport to Enchant NPC",false,"Preference only — no teleport is performed."},
+                {"status","Auto Enchant Status","Disabled"},
+                {"dropdown","Weapon Type","Sword",{"Sword","Gun"}},
+                {"dropdown","Weapon","Spikey Trident",{"Spikey Trident","Saddi","Shisui","Wando","Rengoku","Other / manual"}},
+                {"button","Refresh Weapon List","Refreshes the local example list only."},
+                {"dropdown","Stop after any selected enchant","Reaper",{"Reaper","Berserker","King","No preference"}},
+                {"toggle","After 10 Mythical Scrolls, wait for next heart",false,"Preference only — no rolling or enchant action is connected."},
+                {"button","Go to Tiki Spawn NPC and set spawn","Manual reminder only; no teleport or spawn change is performed."}
+            }}
+        }
+    },
+    Webhook = {
+        subtitle = "Webhook details (stored locally in this session)",
+        groups = {
+            {"NOTIFICATION SETTINGS", {
+                {"input","Webhook URL",""},
+                {"toggle","Enable run notifications",false},
+                {"toggle","Notify on Leviathan checklist completion",false},
+                {"toggle","Notify on session notes",false},
+                {"button","Copy Webhook URL","Copies the URL field if clipboard support is available. No request is sent."}
+            }}
+        }
+    },
+    Config = {
+        subtitle = "Local configuration controls",
+        groups = {
+            {"CONFIGURATION", {
+                {"button","Copy Current Settings","Copies current local preferences as JSON when clipboard support is available."},
+                {"button","Reset Current Settings","Resets local preferences for this session."}
+            }},
+            {"ABOUT", {
+                {"status","Build","NEXUS HUB · Leviathan layout"},
+                {"status","Automation Status","UI-only build"}
+            }}
+        }
+    },
+    Announcement = {
+        subtitle = "Project information and notices",
+        groups = {
+            {"ANNOUNCEMENT", {
+                {"notice","NEXUS HUB","This build reproduces the option layout from your references. Interactive controls save local preferences, but game automation is not connected."},
+                {"notice","SAFETY NOTE","Never paste unknown executor scripts from strangers or share account cookies, tokens, or passwords."}
+            }}
+        }
+    }
 }
-local descriptions = {
-    Dungeon="Raid preferences and session checklist",
-    Leviathan="Event preparation and tracking notes",
-    Combat="Target preferences and combo planning",
-    Character="Character information and display preferences",
-    Locations="Saved place names and route notes",
-    Settings="Hub behavior and visual preferences"
-}
-local values, navButtons, tabButtons = {}, {}, {}
-local current, currentTab = "Dungeon", {}
+
+local navButtons = {}
+local activeCategory = "Leviathan"
+local function headingCard(titleText)
+    local frame = create("Frame", {
+        Size = UDim2.new(1,-4,0,29), BackgroundTransparency = 1
+    }, page)
+    textLabel(frame, titleText, UDim2.fromOffset(1,0), UDim2.new(1,-4,1,0), Enum.Font.GothamBold, Theme.text, 13)
+end
+local function descriptionCard(titleText, desc)
+    local frame = create("Frame", {
+        Size = UDim2.new(1,-4,0,61), BackgroundColor3 = Theme.panel, BorderSizePixel = 0
+    }, page)
+    round(frame,7); outline(frame)
+    textLabel(frame, titleText, UDim2.fromOffset(11,5), UDim2.new(1,-20,0,18), Enum.Font.GothamBold, Theme.text, 10)
+    local d = textLabel(frame, desc, UDim2.fromOffset(11,24), UDim2.new(1,-20,0,31), Enum.Font.Gotham, Theme.muted, 9)
+    d.TextWrapped = true
+end
+local function optionRow(height)
+    local frame = create("Frame", {
+        Size = UDim2.new(1,-4,0,height), BackgroundColor3 = Theme.panel,
+        BorderSizePixel = 0
+    }, page)
+    round(frame,7); outline(frame)
+    return frame
+end
+local function addToggle(labelText, key, defaultValue, helpText)
+    local row = optionRow(helpText and 57 or 43)
+    textLabel(row, labelText, UDim2.fromOffset(11, helpText and 4 or 0), UDim2.new(1,-85,0,helpText and 24 or 43), Enum.Font.GothamSemibold, Theme.text, 10)
+    if helpText then
+        local d = textLabel(row, helpText, UDim2.fromOffset(11,27), UDim2.new(1,-24,0,23), Enum.Font.Gotham, Theme.muted, 8)
+        d.TextWrapped = true
+    end
+    local enabled = State[key]
+    if enabled == nil then enabled = defaultValue or false end
+    local button = create("TextButton", {
+        Position = UDim2.new(1,-52,0,helpText and 17 or 10),
+        Size = UDim2.fromOffset(40,22),
+        BackgroundColor3 = enabled and Theme.cyan or Theme.panel2,
+        Text = "", AutoButtonColor = false
+    }, row)
+    round(button,11)
+    local knob = create("Frame", {
+        Position = enabled and UDim2.fromOffset(21,3) or UDim2.fromOffset(3,3),
+        Size = UDim2.fromOffset(16,16),
+        BackgroundColor3 = Color3.fromRGB(245,245,245), BorderSizePixel = 0
+    }, button)
+    round(knob,9)
+    button.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        State[key] = enabled
+        button.BackgroundColor3 = enabled and Theme.cyan or Theme.panel2
+        knob.Position = enabled and UDim2.fromOffset(21,3) or UDim2.fromOffset(3,3)
+    end)
+end
+local function addDropdown(labelText, key, defaultValue, choices)
+    local row = optionRow(43)
+    textLabel(row, labelText, UDim2.fromOffset(11,0), UDim2.new(.52,-10,1,0), Enum.Font.GothamSemibold, Theme.text, 10)
+    local index = State[key] or table.find(choices, defaultValue) or 1
+    local button = create("TextButton", {
+        Position = UDim2.new(1,-166,0,6), Size = UDim2.fromOffset(154,31),
+        BackgroundColor3 = Theme.panel2, Text = tostring(choices[index]).."  ▾",
+        Font = Enum.Font.GothamSemibold, TextSize = 9, TextColor3 = Theme.text,
+        AutoButtonColor = false
+    }, row)
+    round(button,6)
+    button.MouseButton1Click:Connect(function()
+        index = index % #choices + 1
+        State[key] = index
+        button.Text = tostring(choices[index]).."  ▾"
+    end)
+end
+local function addNumber(labelText, key, defaultValue, minValue, maxValue)
+    local row = optionRow(43)
+    textLabel(row, labelText, UDim2.fromOffset(11,0), UDim2.new(.52,-10,1,0), Enum.Font.GothamSemibold, Theme.text, 10)
+    local box = create("TextBox", {
+        Position = UDim2.new(1,-166,0,6), Size = UDim2.fromOffset(154,31),
+        BackgroundColor3 = Theme.panel2, Text = tostring(State[key] or defaultValue),
+        PlaceholderText = tostring(defaultValue), ClearTextOnFocus = false,
+        Font = Enum.Font.GothamSemibold, TextSize = 10, TextColor3 = Theme.text,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, row)
+    round(box,6)
+    box.FocusLost:Connect(function()
+        local n = tonumber(box.Text)
+        if not n then n = defaultValue end
+        n = math.clamp(math.floor(n), minValue, maxValue)
+        State[key] = n; box.Text = tostring(n)
+    end)
+end
+local function addInput(labelText, key, defaultValue)
+    local row = optionRow(48)
+    textLabel(row, labelText, UDim2.fromOffset(11,0), UDim2.new(.35,0,1,0), Enum.Font.GothamSemibold, Theme.text, 10)
+    local box = create("TextBox", {
+        Position = UDim2.new(.35,5,0,7), Size = UDim2.new(.65,-16,0,33),
+        BackgroundColor3 = Theme.panel2, Text = State[key] or defaultValue,
+        PlaceholderText = "Paste URL here", ClearTextOnFocus = false,
+        Font = Enum.Font.Gotham, TextSize = 9, TextColor3 = Theme.text,
+        TextXAlignment = Enum.TextXAlignment.Left
+    }, row)
+    round(box,6)
+    box.FocusLost:Connect(function() State[key] = box.Text end)
+end
+local function addStatus(labelText, value)
+    local row = optionRow(43)
+    textLabel(row, labelText, UDim2.fromOffset(11,0), UDim2.new(.6,0,1,0), Enum.Font.GothamSemibold, Theme.text, 10)
+    local val = textLabel(row, value, UDim2.new(1,-160,0,0), UDim2.fromOffset(148,43), Enum.Font.GothamBold, Theme.cyan, 10)
+    val.TextXAlignment = Enum.TextXAlignment.Right
+end
+local function addButton(labelText, desc)
+    local row = optionRow(desc and 55 or 43)
+    local button = create("TextButton", {
+        Position = UDim2.fromOffset(8, desc and 7 or 6),
+        Size = UDim2.new(1,-16,0,desc and 25 or 31),
+        BackgroundColor3 = Theme.panel2, Text = labelText.."   ›",
+        Font = Enum.Font.GothamSemibold, TextSize = 10,
+        TextColor3 = Theme.text, TextXAlignment = Enum.TextXAlignment.Left,
+        AutoButtonColor = false
+    }, row)
+    round(button,6)
+    if desc then
+        local d = textLabel(row, desc, UDim2.fromOffset(10,34), UDim2.new(1,-20,0,16), Enum.Font.Gotham, Theme.muted, 8)
+        d.TextWrapped = true
+    end
+    button.MouseButton1Click:Connect(function()
+        if labelText == "Refresh Player List" then
+            local names = {}
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= player then table.insert(names,p.Name) end
+            end
+            State["VisiblePlayerList"] = #names > 0 and table.concat(names,", ") or "No other players found"
+            button.Text = "Player List: "..State["VisiblePlayerList"].."   ›"
+        elseif labelText == "Copy Webhook URL" then
+            local url = State["webhook_url"] or ""
+            if url ~= "" and setclipboard then pcall(setclipboard,url) end
+            button.Text = url ~= "" and "Webhook URL copied (if supported)" or "Enter a URL first"
+        elseif labelText == "Copy Current Settings" then
+            local ok, encoded = pcall(function() return HttpService:JSONEncode(State) end)
+            if ok and setclipboard then pcall(setclipboard,encoded) end
+            button.Text = ok and "Settings copied (if supported)" or "Could not encode settings"
+        elseif labelText == "Reset Current Settings" then
+            table.clear(State)
+            button.Text = "Local preferences reset"
+        else
+            button.Text = labelText.." · reminder only"
+        end
+    end)
+end
+local function addNotice(titleText, bodyText)
+    local row = optionRow(80)
+    textLabel(row, titleText, UDim2.fromOffset(11,5), UDim2.new(1,-22,0,20), Enum.Font.GothamBold, Theme.cyan, 10)
+    local bodyLabel = textLabel(row, bodyText, UDim2.fromOffset(11,28), UDim2.new(1,-22,0,44), Enum.Font.Gotham, Theme.muted, 9)
+    bodyLabel.TextWrapped = true
+    bodyLabel.TextYAlignment = Enum.TextYAlignment.Top
+end
 
 local function clearPage()
-    for _,v in ipairs(page:GetChildren()) do if not v:IsA("UIListLayout") then v:Destroy() end end
+    for _, child in ipairs(page:GetChildren()) do
+        if not child:IsA("UIListLayout") then child:Destroy() end
+    end
 end
-local function card(head, desc)
-    local f=new("Frame",{Size=UDim2.new(1,-4,0,72),BackgroundColor3=C.panel,BorderSizePixel=0},page)
-    round(f,9) outline(f)
-    label(f,head,UDim2.fromOffset(13,8),UDim2.new(1,-25,0,18),Enum.Font.GothamBold,C.text,10)
-    local d=label(f,desc,UDim2.fromOffset(13,29),UDim2.new(1,-25,0,34),Enum.Font.Gotham,C.muted,10)
-    d.TextWrapped=true
-end
-local function toggle(text,key,default)
-    local f=new("Frame",{Size=UDim2.new(1,-4,0,43),BackgroundColor3=C.panel,BorderSizePixel=0},page)
-    round(f,8) outline(f)
-    label(f,text,UDim2.fromOffset(13,0),UDim2.new(1,-78,1,0),Enum.Font.GothamMedium,C.text,10)
-    local on=values[key]; if on==nil then on=default or false end
-    local b=new("TextButton",{Position=UDim2.new(1,-55,0,10),Size=UDim2.fromOffset(42,23),BackgroundColor3=on and C.cyanDark or C.panel2,Text=on and "ON" or "OFF",Font=Enum.Font.GothamBold,TextSize=9,TextColor3=on and C.cyan or C.muted,AutoButtonColor=false},f)
-    round(b,7)
-    b.MouseButton1Click:Connect(function()
-        on=not on; values[key]=on; b.Text=on and "ON" or "OFF"
-        b.BackgroundColor3=on and C.cyanDark or C.panel2; b.TextColor3=on and C.cyan or C.muted
-    end)
-end
-local function dropdown(text,key,items,default)
-    local f=new("Frame",{Size=UDim2.new(1,-4,0,45),BackgroundColor3=C.panel,BorderSizePixel=0},page)
-    round(f,8) outline(f)
-    label(f,text,UDim2.fromOffset(13,0),UDim2.new(.5,-10,1,0),Enum.Font.GothamMedium,C.text,10)
-    local index=values[key] or default or 1
-    local b=new("TextButton",{Position=UDim2.new(1,-150,0,7),Size=UDim2.fromOffset(138,31),BackgroundColor3=C.panel2,Text=items[index].."  ▾",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.cyan,AutoButtonColor=false},f)
-    round(b,7)
-    b.MouseButton1Click:Connect(function()
-        index=index%#items+1; values[key]=index; b.Text=items[index].."  ▾"
-    end)
-end
-local function slider(text,key,lo,hi,default)
-    local f=new("Frame",{Size=UDim2.new(1,-4,0,62),BackgroundColor3=C.panel,BorderSizePixel=0},page)
-    round(f,8) outline(f)
-    label(f,text,UDim2.fromOffset(13,5),UDim2.new(1,-70,0,17),Enum.Font.GothamMedium,C.text,10)
-    local val=values[key] or default
-    local num=label(f,tostring(val),UDim2.new(1,-53,0,5),UDim2.fromOffset(40,17),Enum.Font.GothamBold,C.cyan,10)
-    num.TextXAlignment=Enum.TextXAlignment.Right
-    local track=new("TextButton",{Position=UDim2.fromOffset(13,37),Size=UDim2.new(1,-26,0,7),BackgroundColor3=C.panel2,Text="",AutoButtonColor=false},f)
-    round(track,4)
-    local fill=new("Frame",{Size=UDim2.new((val-lo)/(hi-lo),0,1,0),BackgroundColor3=C.cyan,BorderSizePixel=0},track)
-    round(fill,4)
-    track.MouseButton1Click:Connect(function()
-        val=val+1; if val>hi then val=lo end; values[key]=val; num.Text=tostring(val)
-        fill.Size=UDim2.new((val-lo)/(hi-lo),0,1,0)
-    end)
-end
-
-local function renderInner(name, tab)
-    currentTab[name]=tab; current=name; title.Text=name; subtitle.Text=descriptions[name]
+local function render(category)
+    activeCategory = category
+    local data = sections[category]
+    heading.Text = category
+    subtitle.Text = data.subtitle
     clearPage()
-    if name=="Dungeon" and tab=="Overview" then
-        card("DUNGEON OVERVIEW","Painel local para organizar a sessão. Nenhuma ação é enviada ao servidor do jogo.")
-        toggle("Show raid checklist","d_check",true)
-        dropdown("Preferred difficulty","d_diff",{"Normal","Hard"},2)
-    elseif name=="Dungeon" and tab=="Automation" then
-        card("AUTOMATION PREFERENCES","Esses controles salvam preferências visuais; não iniciam raids nem controlam o personagem.")
-        toggle("Show auto-start reminder","d_start",true)
-        toggle("Show combat reminder","d_combat",true)
-        slider("Reminder interval","d_interval",1,10,3)
-    elseif name=="Dungeon" and tab=="Checklist" then
-        card("RAID CHECKLIST","Marque os itens conforme prepara sua própria raid.")
-        for _,s in ipairs({"Equip your preferred fruit","Prepare fragments","Check your party","Review raid objective"}) do toggle(s,"d_"..s,false) end
-    elseif name=="Leviathan" and tab=="Overview" then
-        card("LEVIATHAN TRACKER","Acompanhamento manual e notas locais; não detecta eventos automaticamente.")
-        toggle("Show event checklist","l_check",true)
-        toggle("Show party reminders","l_party",true)
-    elseif name=="Leviathan" and tab=="Automation" then
-        card("EVENT PREFERENCES","Lembretes locais, sem automação de servidor ou movimentação.")
-        toggle("Preparation reminder","l_prepare",true)
-        toggle("Reward reminder","l_reward",true)
-        dropdown("Party note","l_size",{"Solo","Small party","Full party"},3)
-    elseif name=="Leviathan" and tab=="Preparation" then
-        card("PREPARATION","Checklist manual para organizar a sessão.")
-        for _,s in ipairs({"Crew ready","Equipment checked","Boat plan ready","Objective reviewed"}) do toggle(s,"lp_"..s,false) end
-    elseif name=="Combat" and tab=="NPC" then
-        card("NPC TARGET NOTES","Preferências para organizar seus alvos; não injeta ataques.")
-        toggle("Show NPC notes","c_npc",true)
-        dropdown("Priority","c_npctype",{"Nearest","Strongest","Quest target"},1)
-    elseif name=="Combat" and tab=="Boss" then
-        card("BOSS TARGET NOTES","Planeje seus encontros sem alterar dano ou vida dos NPCs.")
-        toggle("Show boss checklist","c_boss",true)
-        dropdown("Boss priority","c_bossprio",{"Quest boss","Nearest boss","Custom"},1)
-    elseif name=="Combat" and tab=="Combo" then
-        card("COMBO PLANNER","Monte uma sequência de referência. O planejador não executa habilidades.")
-        dropdown("First ability","combo1",{"Z","X","C","V","F"},1)
-        dropdown("Second ability","combo2",{"Z","X","C","V","F"},2)
-        dropdown("Third ability","combo3",{"Z","X","C","V","F"},3)
-    elseif name=="Character" and tab=="Overview" then
-        card("CHARACTER PANEL","Espaço reservado para informações locais do personagem.")
-        toggle("Show status reminders","ch_status",true)
-        toggle("Compact character panel","ch_compact",false)
-    elseif name=="Character" and tab=="Movement" then
-        card("MOVEMENT PREFERENCES","Valores de referência locais; não alteram a velocidade do personagem.")
-        slider("Preferred walk-speed note","ch_walk",8,32,16)
-        slider("Preferred jump note","ch_jump",25,100,50)
-    elseif name=="Character" and tab=="Display" then
-        card("DISPLAY","Ajustes de apresentação da interface.")
-        toggle("Show health reminder","ch_health",true)
-        toggle("Show level reminder","ch_level",true)
-    elseif name=="Locations" and tab=="Bookmarks" then
-        card("LOCATION BOOKMARKS","Anote lugares para consultar depois. Sem teleporte automático.")
-        dropdown("Sea","loc_sea",{"First Sea","Second Sea","Third Sea"},3)
-    elseif name=="Locations" and tab=="Routes" then
-        card("ROUTE NOTES","Organize manualmente o percurso desejado.")
-        toggle("Show route reminders","loc_route",true)
-        slider("Route reminder count","loc_count",1,10,3)
-    elseif name=="Locations" and tab=="Notes" then
-        card("TRAVEL NOTES","Use suas anotações para registrar objetivos e pontos de interesse.")
-        toggle("Show saved notes panel","loc_notes",true)
-    elseif name=="Settings" and tab=="General" then
-        toggle("Reduce interface animations","s_motion",false)
-        toggle("Show status indicator","s_status",true)
-        toggle("RightShift visibility shortcut","s_hotkey",true)
-    elseif name=="Settings" and tab=="Appearance" then
-        slider("Interface scale preference","s_scale",80,120,100)
-        slider("Transparency preference","s_trans",0,30,0)
-        toggle("Cyan highlights","s_cyan",true)
-    elseif name=="Settings" and tab=="Config" then
-        card("CONFIGURATION","As preferências ficam em memória até o script ser encerrado.")
-        local reset=new("TextButton",{Size=UDim2.new(1,-4,0,40),BackgroundColor3=Color3.fromRGB(62,35,45),Text="RESET LOCAL SETTINGS",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.red,AutoButtonColor=false},page)
-        round(reset,8)
-        reset.MouseButton1Click:Connect(function() table.clear(values); renderInner("Settings","Config") end)
+    for _, group in ipairs(data.groups) do
+        headingCard(group[1])
+        for _, opt in ipairs(group[2]) do
+            local kind = opt[1]
+            if kind == "toggle" then
+                addToggle(opt[2], category.."_"..opt[2], opt[3], opt[4])
+            elseif kind == "dropdown" then
+                addDropdown(opt[2], category.."_"..opt[2], opt[3], opt[4])
+            elseif kind == "number" then
+                addNumber(opt[2], category.."_"..opt[2], opt[3], opt[4], opt[5])
+            elseif kind == "input" then
+                addInput(opt[2], "webhook_url", opt[3])
+            elseif kind == "button" then
+                addButton(opt[2], opt[3])
+            elseif kind == "status" then
+                addStatus(opt[2], opt[3])
+            elseif kind == "notice" then
+                addNotice(opt[2], opt[3])
+            end
+        end
     end
-    for tabName,b in pairs(tabButtons) do
-        local active=tabName==tab
-        b.BackgroundColor3=active and Color3.fromRGB(34,63,79) or C.panel
-        b.TextColor3=active and C.cyan or C.muted
+    for name, button in pairs(navButtons) do
+        local selected = name == category
+        button.BackgroundColor3 = selected and Color3.fromRGB(57,61,61) or Color3.fromRGB(37,37,36)
+        button.TextColor3 = selected and Theme.text or Theme.muted
+        local marker = button:FindFirstChild("Marker")
+        if marker then marker.BackgroundTransparency = selected and 0 or 1 end
     end
-    page.CanvasPosition=Vector2.new(0,0)
+    page.CanvasPosition = Vector2.new(0,0)
 end
 
-local function render(name)
-    current=name
-    for _,v in ipairs(tabs:GetChildren()) do v:Destroy() end
-    table.clear(tabButtons)
-    local items=sections[name]
-    local width=math.floor((body.AbsoluteSize.X-(#items-1)*6)/#items)
-    for i,tabName in ipairs(items) do
-        local b=new("TextButton",{Position=UDim2.fromOffset((i-1)*(width+6),0),Size=UDim2.fromOffset(width,29),BackgroundColor3=C.panel,Text=tabName,Font=Enum.Font.GothamSemibold,TextSize=9,TextColor3=C.muted,AutoButtonColor=false},tabs)
-        round(b,7) outline(b); tabButtons[tabName]=b
-        b.MouseButton1Click:Connect(function() renderInner(name,tabName) end)
-    end
-    for navName,b in pairs(navButtons) do
-        local active=navName==name
-        b.BackgroundColor3=active and Color3.fromRGB(34,63,79) or C.panel
-        b.TextColor3=active and C.cyan or C.muted
-    end
-    renderInner(name,currentTab[name] or items[1])
+local categories = {
+    {"Leviathan","⚓"},{"Combat","⚔"},{"Performance","⌁"},{"Misc","◇"},
+    {"Enchant","✧"},{"Webhook","↗"},{"Config","⚙"},{"Announcement","◉"}
+}
+for index, item in ipairs(categories) do
+    local name, symbol = item[1], item[2]
+    local button = create("TextButton", {
+        Size = UDim2.new(1,0,0,36), BackgroundColor3 = Color3.fromRGB(37,37,36),
+        Text = "   "..symbol.."   "..name, TextXAlignment = Enum.TextXAlignment.Left,
+        Font = Enum.Font.GothamSemibold, TextSize = 10, TextColor3 = Theme.muted,
+        AutoButtonColor = false, LayoutOrder = index
+    }, nav)
+    round(button,6)
+    local marker = create("Frame", {
+        Name = "Marker", Position = UDim2.fromOffset(0,7), Size = UDim2.fromOffset(3,22),
+        BackgroundColor3 = Theme.cyan, BackgroundTransparency = 1, BorderSizePixel = 0
+    }, button)
+    round(marker,2)
+    navButtons[name] = button
+    button.MouseButton1Click:Connect(function() render(name) end)
 end
 
-for i,name in ipairs({"Dungeon","Leviathan","Combat","Character","Locations","Settings"}) do
-    local b=new("TextButton",{Size=UDim2.new(1,0,0,38),BackgroundColor3=C.panel,Text="   "..name,TextXAlignment=Enum.TextXAlignment.Left,Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=C.muted,AutoButtonColor=false,LayoutOrder=i},nav)
-    round(b,8); navButtons[name]=b
-    b.MouseButton1Click:Connect(function() render(name) end)
-end
-
-local dragging, dragStart, startPos
+local dragging, dragStart, startPosition
 top.InputBegan:Connect(function(input)
-    if input.UserInputType==Enum.UserInputType.MouseButton1 then
-        dragging=true; dragStart=input.Position; startPos=main.Position
-        input.Changed:Connect(function() if input.UserInputState==Enum.UserInputState.End then dragging=false end end)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true; dragStart = input.Position; startPosition = main.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
     end
 end)
 UIS.InputChanged:Connect(function(input)
-    if dragging and input.UserInputType==Enum.UserInputType.MouseMovement then
-        local d=input.Position-dragStart
-        main.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset+d.X,startPos.Y.Scale,startPos.Y.Offset+d.Y)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(startPosition.X.Scale,startPosition.X.Offset+delta.X,startPosition.Y.Scale,startPosition.Y.Offset+delta.Y)
     end
 end)
-local minimized=false
-minBtn.MouseButton1Click:Connect(function()
-    minimized=not minimized; side.Visible=not minimized; body.Visible=not minimized
-    main.Size=minimized and UDim2.fromOffset(770,62) or UDim2.fromOffset(770,510)
-    minBtn.Text=minimized and "+" or "—"
+local minimized = false
+minimize.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    sidebar.Visible = not minimized; content.Visible = not minimized
+    main.Size = minimized and UDim2.fromOffset(780,57) or UDim2.fromOffset(780,535)
+    minimize.Text = minimized and "+" or "—"
 end)
-closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
-UIS.InputBegan:Connect(function(input,processed)
-    if not processed and input.KeyCode==Enum.KeyCode.RightShift then main.Visible=not main.Visible end
+close.MouseButton1Click:Connect(function() gui:Destroy() end)
+UIS.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.RightShift then
+        main.Visible = not main.Visible
+    end
 end)
-render("Dungeon")
-print("[NEXUS HUB] UI loaded. RightShift toggles visibility.")
+
+render("Leviathan")
+print("[NEXUS HUB] Leviathan layout loaded. RightShift toggles visibility.")
